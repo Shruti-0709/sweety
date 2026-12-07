@@ -45,7 +45,7 @@ function summary(range, readings) {
 }
 
 export function readingService(repository, today) {
-  async function save(operation, body) {
+  async function save(operation, body, userId, creating = false) {
     const reading = checkReading(body, today());
     try {
       const saved = await operation(reading);
@@ -53,7 +53,10 @@ export function readingService(repository, today) {
       return saved;
     } catch (error) {
       if (error.code === '23505' && error.constraint === 'readings_day_slot') {
-        throw new AppError(409, `You already have an ${slots[reading.slot - 1]} reading for this date. You can add only 4 readings per day.`.replace('an Morning', 'a Morning'));
+        const article = reading.slot === 1 ? 'a' : 'an';
+        const duplicate = `You already have ${article} ${slots[reading.slot - 1]} reading for this date.`;
+        const full = creating && (await repository.list(userId, reading.date, reading.date)).length === slots.length;
+        throw new AppError(409, full ? `${duplicate} You can add only 4 readings per day.` : duplicate);
       }
       throw error;
     }
@@ -65,11 +68,11 @@ export function readingService(repository, today) {
       return repository.list(userId, day, day);
     },
     create(userId, body) {
-      return save((reading) => repository.create(userId, reading), body);
+      return save((reading) => repository.create(userId, reading), body, userId, true);
     },
     update(userId, id, body) {
       const key = readingId(id);
-      return save((reading) => repository.update(userId, key, reading), body);
+      return save((reading) => repository.update(userId, key, reading), body, userId);
     },
     async remove(userId, id) {
       if (!await repository.remove(userId, readingId(id))) throw missingReading();

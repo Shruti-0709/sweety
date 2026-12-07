@@ -117,3 +117,4 @@ dialog::backdrop { background: rgb(13 34 69 / 45%); }
   .reading-count { padding-inline: 6px; }
   .reading-panel { padding-inline: 10px; }
 }
+fieldset { display: grid; gap: 13px; min-width: 0; margin: 0; padding: 0; border: 0; }

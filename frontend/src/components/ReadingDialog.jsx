@@ -28,6 +28,7 @@ export function ReadingDialog({ reading, today, onClose, onSave, onDelete }) {
 
   function submit(event) {
     event.preventDefault();
+    if (busy || confirmDelete) return;
     const data = new FormData(event.currentTarget);
     const value = data.get('value').trim();
     perform(() => onSave({
@@ -49,6 +50,7 @@ export function ReadingDialog({ reading, today, onClose, onSave, onDelete }) {
         </button>
       </div>
       <form onSubmit={submit} noValidate>
+        <fieldset disabled={busy || confirmDelete}>
         <label>Date<input name="date" type="date" defaultValue={reading.date} min={minimumDate} max={today} required /></label>
         <label>Time slot<select name="slot" defaultValue={reading.slot}>
           {slots.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
@@ -56,6 +58,7 @@ export function ReadingDialog({ reading, today, onClose, onSave, onDelete }) {
         <label>Glucose value (mg/dl)<input name="value" inputMode="numeric" defaultValue={reading.value ?? ''}
           required aria-describedby="value-hint" /></label>
         <p id="value-hint" className="hint">Enter a whole number from 40 to 600.</p>
+        </fieldset>
         {error && <p className="notice error" role="alert">{error}</p>}
         {confirmDelete && <p className="notice" role="status">Delete this reading from your log?</p>}
         <div className="dialog-actions">
