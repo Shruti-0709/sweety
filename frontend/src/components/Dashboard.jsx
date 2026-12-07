@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CalendarDays, LogOut, Plus } from 'lucide-react';
 import { api } from '../api.js';
 import { formatDate, minimumDate, previousDay } from '../dates.js';
@@ -6,8 +6,9 @@ import { Brand } from './Brand.jsx';
 import { Metrics, MonthlyReports } from './Reports.jsx';
 import { ReadingList } from './ReadingList.jsx';
 import { ReadingDialog } from './ReadingDialog.jsx';
-import { GlucoseChart } from './GlucoseChart.jsx';
 import { slots } from './slots.js';
+
+const GlucoseChart = lazy(() => import('./GlucoseChart.jsx'));
 
 export function Dashboard({ session, onLogout, onExpired }) {
   const { user, today } = session;
@@ -173,7 +174,9 @@ export function Dashboard({ session, onLogout, onExpired }) {
                 onEdit={doctor ? undefined : setDraft} onAdd={doctor ? undefined : add} />
             </section>
             <MonthlyReports reports={reports} />
-            <GlucoseChart report={reports.monthToDate} readings={reports.monthReadings} />
+            <Suspense fallback={<p className="loading" role="status">Loading glucose trend…</p>}>
+              <GlucoseChart report={reports.monthToDate} readings={reports.monthReadings} />
+            </Suspense>
           </>
         )}
       </main>

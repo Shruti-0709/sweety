@@ -15,7 +15,7 @@ function ReadingTooltip({ active, payload }) {
   );
 }
 
-export function GlucoseChart({ report, readings }) {
+export default function GlucoseChart({ report, readings }) {
   const lastDay = Number(report.end.slice(-2));
   const ticks = [...new Set([1, ...[5, 10, 15, 20, 25, 30].filter((day) => day < lastDay), lastDay])];
   const points = readings.map((reading) => ({
