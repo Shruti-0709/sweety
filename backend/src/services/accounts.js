@@ -10,7 +10,7 @@ const dummyHash = await bcrypt.hash(randomBytes(24).toString('hex'), 12);
 
 export function accountService(repository) {
   return {
-    async register(body = {}) {
+    async register(body = {}, role = 'patient') {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       const email = emailFrom(body.email);
       if (!name || name.length > 100 || name.includes('\0')) {
@@ -24,7 +24,7 @@ export function accountService(repository) {
       }
       const passwordHash = await bcrypt.hash(body.password, 12);
       try {
-        return await repository.create(name, email, passwordHash);
+        return await repository.create(name, email, passwordHash, role);
       } catch (error) {
         if (error.code === '23505') throw new AppError(409, 'An account already exists for this email.');
         throw error;
@@ -42,8 +42,8 @@ export function accountService(repository) {
       await repository.deleteExpiredSessions();
       await repository.createSession(digest(token), user.id, new Date(Date.now() + sessionAge));
       if (previousToken) await repository.deleteSession(digest(previousToken));
-      const { id, name } = user;
-      return { token, user: { id, name, email } };
+      const { id, name, role } = user;
+      return { token, user: { id, name, email, role } };
     },
     async authenticate(token) {
       const user = token && await repository.findSession(digest(token));

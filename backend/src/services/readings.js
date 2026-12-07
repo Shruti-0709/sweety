@@ -44,7 +44,15 @@ function summary(range, readings) {
   };
 }
 
-export function readingService(repository, today) {
+function pageNumber(value, name, fallback, max) {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || Number(value) > max) {
+    throw new AppError(400, `${name} must be a whole number from 1 to ${max}.`);
+  }
+  return Number(value);
+}
+
+export function readingService(repository, today, cache) {
   async function save(operation, body, userId, creating = false) {
     const reading = checkReading(body, today());
     try {
@@ -67,6 +75,13 @@ export function readingService(repository, today) {
       const day = checkDate(date, today());
       return repository.list(userId, day, day);
     },
+    async paginate(userId, query) {
+      const page = pageNumber(query.page, 'Page', 1, 2147483647);
+      const limit = pageNumber(query.limit, 'Limit', 20, 100);
+      const date = query.date === undefined ? null : checkDate(query.date, today());
+      const result = await repository.paginate(userId, date, limit, (page - 1) * limit);
+      return { ...result, page, limit, totalPages: Math.ceil(result.total / limit) };
+    },
     create(userId, body) {
       return save((reading) => repository.create(userId, reading), body, userId, true);
     },
@@ -79,13 +94,21 @@ export function readingService(repository, today) {
     },
     async reports(userId, date = today()) {
       const ranges = rangesFor(checkDate(date, today()));
+      const version = cache && await repository.reportVersion(userId);
+      const key = version && `sweety:reports:v1:${version}:${date}`;
+      const cached = key ? await cache.get(key) : null;
+      if (cached) return cached;
       const readings = await repository.list(userId, ranges.monthly.start, date);
       const daily = readings.filter((reading) => reading.date === date);
-      return {
+      const monthReadings = readings.filter((reading) => reading.date >= ranges.monthToDate.start);
+      const report = {
         daily: { ...summary(ranges.daily, daily), readings: daily },
-        monthToDate: summary(ranges.monthToDate, readings.filter((reading) => reading.date >= ranges.monthToDate.start)),
+        monthToDate: summary(ranges.monthToDate, monthReadings),
         monthly: summary(ranges.monthly, readings.filter((reading) => reading.date <= ranges.monthly.end)),
+        monthReadings,
       };
+      if (key) await cache.set(key, report);
+      return report;
     },
   };
 }

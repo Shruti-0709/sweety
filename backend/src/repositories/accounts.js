@@ -1,9 +1,9 @@
 export function accountRepository(db) {
   return {
-    async create(name, email, passwordHash) {
+    async create(name, email, passwordHash, role = 'patient') {
       const { rows } = await db.query(
-        'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email',
-        [name, email, passwordHash],
+        'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role',
+        [name, email, passwordHash, role],
       );
       return rows[0];
     },
@@ -16,7 +16,7 @@ export function accountRepository(db) {
     },
     async findSession(hash) {
       const { rows } = await db.query(
-        `SELECT users.id, users.name, users.email FROM sessions
+        `SELECT users.id, users.name, users.email, users.role FROM sessions
          JOIN users ON users.id = sessions.user_id
          WHERE token_hash = $1 AND expires_at > now()`, [hash],
       );

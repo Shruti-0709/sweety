@@ -1,10 +1,19 @@
 import { Router } from 'express';
+import { AppError } from '../errors.js';
 
 export function readingController(service) {
   const router = Router();
+  router.use((req, _res, next) => {
+    if (req.user.role !== 'patient') throw new AppError(403, 'This endpoint is for patient accounts.');
+    next();
+  });
 
   router.get('/readings', async (req, res) => {
-    res.json(await service.list(req.user.id, req.query.date));
+    const { date, page, limit } = req.query;
+    const result = page === undefined && limit === undefined
+      ? await service.list(req.user.id, date)
+      : await service.paginate(req.user.id, req.query);
+    res.json(result);
   });
 
   router.post('/readings', async (req, res) => {

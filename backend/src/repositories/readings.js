@@ -10,6 +10,25 @@ export function readingRepository(db) {
       );
       return rows;
     },
+    async paginate(userId, date, limit, offset) {
+      // One statement gives the page and count the same snapshot, even for an empty page.
+      const { rows: [result] } = await db.query(
+        `WITH matching AS NOT MATERIALIZED (
+           SELECT * FROM readings WHERE user_id = $1 AND ($2::date IS NULL OR reading_date = $2)
+         ), page AS (
+           SELECT ${fields} FROM matching
+           ORDER BY reading_date DESC, slot LIMIT $3 OFFSET $4
+         )
+         SELECT (SELECT count(*)::integer FROM matching) AS total,
+                COALESCE(json_agg(page ORDER BY page.date DESC, page.slot), '[]') AS readings
+         FROM page`, [userId, date, limit, offset],
+      );
+      return result;
+    },
+    async reportVersion(userId) {
+      const { rows } = await db.query('SELECT report_version FROM users WHERE id = $1', [userId]);
+      return rows[0]?.report_version;
+    },
     async create(userId, { date, slot, value }) {
       const { rows } = await db.query(
         `INSERT INTO readings (user_id, reading_date, slot, value)

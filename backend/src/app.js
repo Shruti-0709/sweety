@@ -10,6 +10,9 @@ import { readingRepository } from './repositories/readings.js';
 import { accountService } from './services/accounts.js';
 import { readingService } from './services/readings.js';
 import { todayIn } from './dates.js';
+import { doctorController } from './controllers/doctors.js';
+import { doctorRepository } from './repositories/doctors.js';
+import { doctorService } from './services/doctors.js';
 import { AppError } from './errors.js';
 
 const frontend = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
@@ -17,6 +20,7 @@ const frontend = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))
 export function createApp(db, {
   timeZone = process.env.APP_TIME_ZONE || 'UTC',
   secure = process.env.COOKIE_SECURE === 'true',
+  cache,
   today = () => todayIn(timeZone),
 } = {}) {
   const app = express();
@@ -35,7 +39,10 @@ export function createApp(db, {
   api.use(express.json({ limit: '16kb' }), cookieParser());
   const accounts = accountController(accountService(accountRepository(db)), today, secure);
   api.use('/auth', accounts.router);
-  api.use(accounts.authenticate, readingController(readingService(readingRepository(db), today)));
+  const readings = readingService(readingRepository(db), today, cache);
+  api.use(accounts.authenticate);
+  api.use('/doctor', doctorController(doctorService(doctorRepository(db), readings)));
+  api.use(readingController(readings));
   api.use((_req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
 
   if (existsSync(frontend)) app.use(express.static(frontend));
