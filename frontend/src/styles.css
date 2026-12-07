@@ -118,3 +118,8 @@ dialog::backdrop { background: rgb(13 34 69 / 45%); }
   .reading-panel { padding-inline: 10px; }
 }
 fieldset { display: grid; gap: 13px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.date-label select { width: auto; min-height: 36px; padding: 5px 9px; max-width: min(15rem, 55vw); }
+.chart-panel { margin-top: 18px; padding: 15px 17px; }
+.chart { min-width: 0; height: 250px; }
+.chart-caption { color: var(--muted); font-size: .8rem; }
+.chart-tooltip { display: grid; gap: 3px; padding: 7px 10px; background: white; border: 1px solid var(--border); border-radius: 8px; color: var(--navy); font-size: .8rem; }

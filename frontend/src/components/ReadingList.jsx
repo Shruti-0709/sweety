@@ -9,7 +9,7 @@ export function ReadingList({ readings, onEdit, onAdd }) {
       <div className="reading-header">
         <div>
           <h2 id="readings-heading">Daily readings</h2>
-          <p>{readings.length ? 'One reading per time slot.' : 'No readings yet. Choose a slot to add one.'}</p>
+          <p>{readings.length ? 'One reading per time slot.' : onAdd ? 'No readings yet. Choose a slot to add one.' : 'No readings for this date.'}</p>
         </div>
         <span className="reading-count">{readings.length} of 4 logged</span>
       </div>
@@ -22,12 +22,12 @@ export function ReadingList({ readings, onEdit, onAdd }) {
               <span className="slot-name">{name}</span>
               {reading ? (
                 <><span className="reading-value">{reading.value} <span>mg/dl</span></span>
-                  <button type="button" className="icon-button" onClick={() => onEdit(reading)}
-                    aria-label={`Edit ${name} reading`}><Pencil size={16} aria-hidden="true" /></button></>
-              ) : (
+                  {onEdit && <button type="button" className="icon-button" onClick={() => onEdit(reading)}
+                    aria-label={`Edit ${name} reading`}><Pencil size={16} aria-hidden="true" /></button>}</>
+              ) : onAdd ? (
                 <button type="button" className="text-button add-slot" onClick={() => onAdd(id)}
                   aria-label={`Add ${name} reading`}><Plus size={16} aria-hidden="true" /> Add</button>
-              )}
+              ) : <span className="hint">—</span>}
             </li>
           );
         })}
