@@ -1,0 +1,23 @@
+{
+  "name": "sweety-api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=../.env --watch src/server.js",
+    "start": "node --env-file-if-exists=../.env src/server.js",
+    "db:setup": "node --env-file-if-exists=../.env scripts/setup.js",
+    "db:seed": "node --env-file-if-exists=../.env scripts/seed.js",
+    "test": "node --env-file-if-exists=../.env --test"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1"
+  }
+}
