@@ -50,13 +50,10 @@ if (mode === '--enqueue') {
   worker.on('failed', (job, error) => console.error(`Reminder job ${job?.id} failed`, error.code ?? error.name));
 
   for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.once(signal, async () => {
+    process.once(signal, () => {
       // Disconnect Redis early if startup is still waiting for it.
       if (!worker.isRunning()) connection.disconnect();
-      await worker.close();
-      await queue.close();
-      connection.disconnect();
-      await pool.end();
+      worker.close().catch((error) => console.error('Worker shutdown failed', error.code ?? error.name));
     });
   }
 
@@ -75,6 +72,6 @@ if (mode === '--enqueue') {
     await worker.close();
     await queue.close();
     connection.disconnect();
-    await pool.end().catch(() => {});
+    await pool.end();
   }
 }
